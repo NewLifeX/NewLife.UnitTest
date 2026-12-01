@@ -28,7 +28,7 @@ jobs:
         dotnet build --no-restore -c Release
     - name: Test
       run: |
-        dotnet test --no-build
+        dotnet test --no-build -c Release
     - name: Pack
       run: |
         dotnet pack --no-restore --version-suffix $(date "+%Y.%m%d-beta%H%M") -c Release -o out NewLife.UnitTest/NewLife.UnitTest.csproj

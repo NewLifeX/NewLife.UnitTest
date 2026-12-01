@@ -6,7 +6,7 @@
     <Description>单元测试扩展库</Description>
     <Company>新生命开发团队</Company>
     <Copyright>©2002-2026 NewLife</Copyright>
-    <VersionPrefix>1.1</VersionPrefix>
+    <VersionPrefix>1.2</VersionPrefix>
     <VersionSuffix>$([System.DateTime]::Now.ToString(`yyyy.MMdd`))</VersionSuffix>
     <Version>$(VersionPrefix).$(VersionSuffix)</Version>
     <FileVersion>$(Version)</FileVersion>
@@ -27,7 +27,7 @@
     <RepositoryUrl>https://github.com/NewLifeX/UnitTest</RepositoryUrl>
     <RepositoryType>git</RepositoryType>
     <PackageTags>新生命团队;NewLife;$(AssemblyName)</PackageTags>
-    <PackageReleaseNotes>更新仓库协作指引，完善开发规范；同步 README 中的 NewLife 生态版图；升级 GitHub Actions 发布工作流，消除 Node.js 20 弃用告警</PackageReleaseNotes>
+    <PackageReleaseNotes>升级 NewLife.Core 至 12.1.2026.1201；正式版发布改为推送 v* 标签自动触发，包版本号与标签严格一致，并自动创建 GitHub Release</PackageReleaseNotes>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
     <AllowedOutputExtensionsInPackageBuildOutputFolder>$(AllowedOutputExtensionsInPackageBuildOutputFolder);.pdb</AllowedOutputExtensionsInPackageBuildOutputFolder>
     <PublishRepositoryUrl>true</PublishRepositoryUrl>
@@ -38,7 +38,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <PackageReference Include="NewLife.Core" Version="11.10.2026.101" />
+    <PackageReference Include="NewLife.Core" Version="12.1.2026.1201" />
     <PackageReference Include="xunit.extensibility.core" Version="2.9.3" />
   </ItemGroup>
 

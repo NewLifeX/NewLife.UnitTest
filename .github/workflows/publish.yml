@@ -1,6 +1,14 @@
 name: publish
 
-on: workflow_dispatch
+# 推送 v* 标签自动发布正式版：包版本号直接取标签，保证标签与包版本严格一致；
+# 手工触发（master 无标签）以当天日期为版本后缀，只发包、不创建 Release。
+on:
+  push:
+    tags: [ 'v*' ]
+  workflow_dispatch:
+
+permissions:
+  contents: write
 
 jobs:
   build-publish:
@@ -18,6 +26,16 @@ jobs:
           8.x
           9.x
           10.x
+    - name: Get Version
+      run: |
+        if [ "${GITHUB_REF_TYPE}" = "tag" ]; then
+          VERSION="${GITHUB_REF_NAME#v}"
+          echo "PACK_ARGS=-p:Version=${VERSION}" >> "$GITHUB_ENV"
+        else
+          VERSION="$(date '+%Y.%m%d')"
+          echo "PACK_ARGS=--version-suffix ${VERSION}" >> "$GITHUB_ENV"
+        fi
+        echo "VERSION=${VERSION}" >> "$GITHUB_ENV"
     - name: Restore
       run: |
         dotnet restore
@@ -26,10 +44,42 @@ jobs:
         dotnet build --no-restore -c Release
     - name: Test
       run: |
-        dotnet test --no-build
+        dotnet test --no-build -c Release
     - name: Pack
       run: |
-        dotnet pack --no-restore --version-suffix $(date "+%Y.%m%d") -c Release -o out NewLife.UnitTest/NewLife.UnitTest.csproj
+        dotnet pack --no-restore ${PACK_ARGS} -c Release -o out NewLife.UnitTest/NewLife.UnitTest.csproj
     - name: Publish
       run: |
         dotnet nuget push ./out/*.nupkg --skip-duplicate --source https://api.nuget.org/v3/index.json --api-key ${{ secrets.nugetKey }}
+    - name: Create GitHub Release
+      # 仅标签推送时创建；手工触发只发包。失败只告警，不影响已完成的 NuGet 发布。
+      if: startsWith(github.ref, 'refs/tags/')
+      continue-on-error: true
+      env:
+        GH_TOKEN: ${{ github.token }}
+      run: |
+        tag="${GITHUB_REF_NAME}"
+        # 幂等：同标签已有 Release 直接跳过，重跑不报错
+        if gh release view "$tag" > /dev/null 2>&1; then
+          echo "Release $tag 已存在，跳过"
+          exit 0
+        fi
+
+        # 发布说明优先取 ChangeLog.md 中当前版本段落（标题形如 "## v1.2.2026.1201 (2026-12-01)"）
+        notes="${RUNNER_TEMP}/release-notes.md"
+        awk -v v="${VERSION}" '
+          BEGIN {
+            gsub(/\./, "\\.", v)
+            p = "^##[[:space:]]+v?" v "([[:space:]]|\\(|$)"
+          }
+          $0 ~ p { found = 1; next }
+          found && /^##[[:space:]]/ { exit }
+          found { print }
+        ' ChangeLog.md > "$notes"
+        if [ -s "$notes" ]; then
+          echo "发布说明取自 ChangeLog.md 的 ${VERSION} 段落"
+          gh release create "$tag" out/*.nupkg --title "$tag" --notes-file "$notes" --verify-tag
+        else
+          echo "ChangeLog.md 未找到 ${VERSION} 段落，改用自动生成说明"
+          gh release create "$tag" out/*.nupkg --title "$tag" --generate-notes --verify-tag
+        fi
